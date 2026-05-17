@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>英字色判定 反応時間テスト</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f4f7fb;
+      color: #172033;
+    }
+
+    main {
+      width: min(92vw, 560px);
+      padding: 32px;
+      background: #ffffff;
+      border: 1px solid #d9e2ef;
+      border-radius: 8px;
+      box-shadow: 0 18px 48px rgba(23, 32, 51, 0.12);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .instruction {
+      margin: 0 0 24px;
+      color: #4c5870;
+      line-height: 1.7;
+    }
+
+    .letter {
+      height: 160px;
+      display: grid;
+      place-items: center;
+      margin: 24px 0;
+      border: 1px solid #cdd8e8;
+      border-radius: 8px;
+      background: #fbfcff;
+      font-size: 96px;
+      font-weight: 800;
+    }
+
+    .status {
+      min-height: 28px;
+      margin: 12px 0 20px;
+      color: #25304a;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .stat {
+      padding: 12px 8px;
+      border: 1px solid #d9e2ef;
+      border-radius: 8px;
+      background: #f8fbff;
+    }
+
+    .stat span {
+      display: block;
+      color: #63708a;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .stat strong {
+      font-size: 20px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 22px;
+      background: #1264d8;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0f55b9;
+    }
+
+    button:disabled {
+      background: #96a4ba;
+      cursor: not-allowed;
+    }
+
+    .answer-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 20px 0 8px;
+    }
+
+    .answer-button {
+      min-height: 64px;
+      font-size: 18px;
+    }
+
+    .answer-button[data-answer="n"] {
+      background: #13805a;
+    }
+
+    .answer-button[data-answer="n"]:hover {
+      background: #106c4c;
+    }
+
+    .answer-button:disabled {
+      background: #96a4ba;
+    }
+
+    .history {
+      margin-top: 18px;
+      padding-left: 0;
+      list-style: none;
+      text-align: left;
+      color: #4c5870;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    kbd {
+      display: inline-block;
+      min-width: 28px;
+      padding: 2px 7px;
+      border: 1px solid #b9c6d9;
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      background: #ffffff;
+      color: #172033;
+      font-family: inherit;
+      font-weight: 700;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        align-items: stretch;
+      }
+
+      main {
+        width: 100vw;
+        min-height: 100vh;
+        padding: 24px 16px;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      .letter {
+        height: 140px;
+        font-size: 84px;
+      }
+
+      .stats {
+        gap: 8px;
+      }
+
+      .stat strong {
+        font-size: 17px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>英字色判定 反応時間テスト</h1>
+    <p class="instruction">
+      <strong>大文字かつ赤色</strong>なら <kbd>Y</kbd> または「大文字」、<br>
+      それ以外なら <kbd>N</kbd> または「小文字」を押してください。<br>
+      10回測定して平均反応時間を表示します。
+    </p>
+
+    <div id="letter" class="letter">?</div>
+    <div id="status" class="status">開始ボタンを押してください</div>
+
+    <div class="answer-buttons">
+      <button id="upperButton" class="answer-button" type="button" data-answer="y" disabled>大文字</button>
+      <button id="lowerButton" class="answer-button" type="button" data-answer="n" disabled>小文字</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <span>回数</span>
+        <strong id="count">0 / 10</strong>
+      </div>
+      <div class="stat">
+        <span>直前</span>
+        <strong id="last">- ms</strong>
+      </div>
+      <div class="stat">
+        <span>平均</span>
+        <strong id="average">- ms</strong>
+      </div>
+    </div>
+
+    <button id="startButton" type="button">開始</button>
+    <ul id="history" class="history"></ul>
+  </main>
+
+  <script>
+    const trials = 10;
+
+    const colors = [
+      { name: "赤", value: "#e53935" },
+      { name: "青", value: "#1e63d6" },
+      { name: "緑", value: "#13805a" },
+      { name: "黒", value: "#172033" }
+    ];
+
+    const letterElement = document.getElementById("letter");
+    const statusElement = document.getElementById("status");
+    const countElement = document.getElementById("count");
+    const lastElement = document.getElementById("last");
+    const averageElement = document.getElementById("average");
+    const startButton = document.getElementById("startButton");
+    const upperButton = document.getElementById("upperButton");
+    const lowerButton = document.getElementById("lowerButton");
+    const historyElement = document.getElementById("history");
+
+    let currentLetter = "";
+    let currentColorName = "";
+    let startTime = 0;
+    let trialCount = 0;
+    let totalTime = 0;
+    let waitingForAnswer = false;
+
+    function makeRandomItem() {
+  const shouldBeYes = Math.random() < 0.5;
+
+  if (shouldBeYes) {
+    const letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+
+    return {
+      letter,
+      colorName: "赤",
+      colorValue: "#e53935",
+      answer: "y"
+    };
+  }
+
+  const nPatterns = [
+    { isUpper: false, color: colors[0] },
+    { isUpper: true, color: colors[1] },
+    { isUpper: false, color: colors[1] },
+    { isUpper: true, color: colors[2] },
+    { isUpper: false, color: colors[2] },
+    { isUpper: true, color: colors[3] },
+    { isUpper: false, color: colors[3] }
+  ];
+
+  const pattern = nPatterns[Math.floor(Math.random() * nPatterns.length)];
+  const baseCode = pattern.isUpper ? 65 : 97;
+  const letter = String.fromCharCode(baseCode + Math.floor(Math.random() * 26));
+
+  return {
+    letter,
+    colorName: pattern.color.name,
+    colorValue: pattern.color.value,
+    answer: "n"
+  };
+}
+
+    function showNextLetter() {
+      const item = makeRandomItem();
+
+      currentLetter = item.letter;
+      currentColorName = item.colorName;
+
+      letterElement.textContent = currentLetter;
+      letterElement.style.color = item.colorValue;
+      letterElement.dataset.answer = item.answer;
+
+      statusElement.textContent = "入力待ちです";
+
+      startTime = performance.now();
+      waitingForAnswer = true;
+      upperButton.disabled = false;
+      lowerButton.disabled = false;
+    }
+
+    function updateStats(lastTime) {
+      const average = totalTime / trialCount;
+      countElement.textContent = `${trialCount} / ${trials}`;
+      lastElement.textContent = `${lastTime.toFixed(0)} ms`;
+      averageElement.textContent = `${average.toFixed(2)} ms`;
+    }
+
+    function finishTest() {
+      waitingForAnswer = false;
+      letterElement.textContent = "完了";
+      letterElement.style.color = "#172033";
+      statusElement.textContent = `平均反応時間は ${(totalTime / trials).toFixed(2)} ms です`;
+      startButton.disabled = false;
+      upperButton.disabled = true;
+      lowerButton.disabled = true;
+      startButton.textContent = "もう一度";
+    }
+
+    function resetTest() {
+      trialCount = 0;
+      totalTime = 0;
+      waitingForAnswer = false;
+      historyElement.innerHTML = "";
+      countElement.textContent = `0 / ${trials}`;
+      lastElement.textContent = "- ms";
+      averageElement.textContent = "- ms";
+      startButton.disabled = true;
+      upperButton.disabled = true;
+      lowerButton.disabled = true;
+      showNextLetter();
+    }
+
+    startButton.addEventListener("click", resetTest);
+
+    function answer(key) {
+      if (!waitingForAnswer) {
+        return;
+      }
+
+      if (key !== "y" && key !== "n") {
+        return;
+      }
+
+      const elapsed = performance.now() - startTime;
+      const expected = letterElement.dataset.answer;
+      const correct = key === expected;
+
+      trialCount += 1;
+      totalTime += elapsed;
+      waitingForAnswer = false;
+      upperButton.disabled = true;
+      lowerButton.disabled = true;
+
+      updateStats(elapsed);
+
+      const result = document.createElement("li");
+      result.textContent =
+        `${trialCount}回目: ${currentLetter} / ${currentColorName} / 入力 ${key.toUpperCase()} / ${elapsed.toFixed(0)} ms / ${correct ? "正解" : "不正解"}`;
+      historyElement.prepend(result);
+
+      if (trialCount >= trials) {
+        finishTest();
+        return;
+      }
+
+      statusElement.textContent = correct ? "正解です" : "不正解です";
+      setTimeout(showNextLetter, 700);
+    }
+
+    window.addEventListener("keydown", (event) => {
+      answer(event.key.toLowerCase());
+    });
+
+    upperButton.addEventListener("click", () => {
+      answer("y");
+    });
+
+    lowerButton.addEventListener("click", () => {
+      answer("n");
+    });
+  </script>
+</body>
+</html>
